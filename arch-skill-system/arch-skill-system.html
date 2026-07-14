@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Architect Skill System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+:root {
+  --bg: #07090f;
+  --s1: #0d1017;
+  --s2: #121620;
+  --s3: #181d2b;
+  --border: #1e2535;
+  --border2: #252d40;
+  --text: #c8d0e8;
+  --muted: #5a6480;
+  --dim: #363d55;
+
+  --a1: #e8b84b;
+  --a2: #5b9cf6;
+  --a3: #50d09e;
+  --a4: #d07ef7;
+  --a5: #f76b6b;
+
+  --bf1: #f78c50;
+  --bf2: #f75080;
+  --bf3: #c850f7;
+  --bf4: #5078f7;
+  --bf5: #50c8f7;
+  --bf6: #50f7a0;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Familjen Grotesk', system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 56px 28px 100px; }
+
+/* ── HEADER ── */
+.hdr { margin-bottom: 64px; }
+.hdr-badge {
+  font-family: 'Fira Code', monospace; font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted); border: 1px solid var(--border2);
+  padding: 5px 12px; border-radius: 4px; background: var(--s2);
+  display: inline-block; margin-bottom: 16px;
+}
+.hdr-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
+.hdr h1 { font-size: clamp(2.2rem,4.5vw,3.8rem); font-weight: 700; letter-spacing: -0.04em; color: #fff; line-height: 1.05; margin-bottom: 14px; }
+.hdr h1 span { color: var(--a1); }
+.hdr-desc { font-size: 0.95rem; color: var(--muted); max-width: 600px; line-height: 1.75; font-weight: 400; }
+.hdr-counts { display: flex; gap: 16px; flex-wrap: wrap; }
+.count-chip { background: var(--s2); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; text-align: center; }
+.count-num { font-family: 'Fira Code', monospace; font-size: 1.6rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.count-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+
+/* ── MODE SWITCHER ── */
+.mode-switcher { margin-bottom: 48px; }
+.mode-label { font-family: 'Fira Code', monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+.mode-tabs { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; max-width: 600px; }
+.mode-tab {
+  flex: 1; padding: 14px 24px; background: var(--s1); border: none;
+  cursor: pointer; transition: all 0.2s; color: var(--muted);
+  font-family: 'Fira Code', monospace; font-size: 12px; letter-spacing: 1px;
+  text-align: center; border-right: 1px solid var(--border);
+}
+.mode-tab:last-child { border-right: none; }
+.mode-tab:hover { background: var(--s2); color: var(--text); }
+.mode-tab.active { background: var(--s3); color: #fff; }
+.mode-tab.active.gf { border-top: 3px solid var(--a2); }
+.mode-tab.active.bf { border-top: 3px solid var(--bf1); }
+.mode-tab.active.audit { border-top: 3px solid var(--a5); }
+.mode-sub { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+.mode-tab.active .mode-sub { color: var(--text); }
+
+/* ── MODE CONTENT ── */
+.mode-content { display: none; }
+.mode-content.active { display: block; }
+
+/* ── SECTION LABEL ── */
+.section-title {
+  font-family: 'Fira Code', monospace; font-size: 10px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 24px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── PIPELINE ── */
+.pipeline-wrap { margin-bottom: 56px; }
+.pipeline { display: flex; gap: 0; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
+.pipe-node {
+  flex: 1; min-width: 175px; background: var(--s1); border: 1px solid var(--border);
+  border-radius: 0; padding: 18px 16px; position: relative; cursor: pointer; transition: all 0.2s;
+}
+.pipe-node:first-child { border-radius: 8px 0 0 8px; }
+.pipe-node:last-child  { border-radius: 0 8px 8px 0; border-right: 1px solid var(--border); }
+.pipe-node:not(:last-child) { border-right: none; }
+.pipe-node::after { content: '→'; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 1rem; z-index: 2; }
+.pipe-node:last-child::after { display: none; }
+.pipe-node:hover { background: var(--s2); z-index: 1; }
+.pipe-node.active { background: var(--s3); border-color: var(--node-color, var(--border2)); }
+.pipe-num { font-family: 'Fira Code', monospace; font-size: 0.65rem; color: var(--muted); margin-bottom: 8px; letter-spacing: 1px; }
+.pipe-icon { font-size: 1.3rem; margin-bottom: 8px; display: block; }
+.pipe-name { font-size: 0.83rem; font-weight: 700; color: var(--node-color,#fff); margin-bottom: 5px; }
+.pipe-sub { font-size: 0.7rem; color: var(--muted); line-height: 1.5; }
+.pipe-gate { margin-top: 10px; padding: 4px 7px; background: rgba(255,255,255,0.04); border-radius: 3px; font-family: 'Fira Code', monospace; font-size: 0.62rem; color: var(--muted); }
+
+/* ── AGENT PANELS ── */
+.agent-panels { margin-bottom: 56px; }
+.panel-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 0; border-bottom: 1px solid var(--border); }
+.ptab {
+  font-family: 'Fira Code', monospace; font-size: 11px; padding: 9px 16px;
+  border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: none;
+  background: transparent; cursor: pointer; color: var(--muted); transition: all 0.15s; position: relative; bottom: -1px;
+}
+.ptab:hover { color: var(--text); }
+.ptab.active { background: var(--s2); border-color: var(--border); border-bottom-color: var(--s2); color: #fff; }
+
+.panel-body { display: none; }
+.panel-body.active {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: var(--border); border: 1px solid var(--border);
+  border-top: none; border-radius: 0 0 8px 8px; overflow: hidden;
+}
+.panel-cell { background: var(--s1); padding: 22px 24px; }
+.panel-cell.full { grid-column: 1 / -1; }
+
+.cell-label {
+  font-family: 'Fira Code', monospace; font-size: 9px; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+  padding-bottom: 9px; border-bottom: 1px solid var(--border);
+}
+
+.step-list { display: flex; flex-direction: column; gap: 9px; }
+.step { display: flex; align-items: flex-start; gap: 10px; }
+.step-num {
+  font-family: 'Fira Code', monospace; font-size: 0.67rem; color: var(--muted);
+  flex-shrink: 0; width: 22px; height: 22px; border: 1px solid var(--border2);
+  border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.step-text { font-size: 0.82rem; color: var(--text); line-height: 1.6; }
+.step-text strong { color: #fff; }
+
+.code-snippet {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+  padding: 12px 14px; font-family: 'Fira Code', monospace; font-size: 0.71rem;
+  color: var(--text); line-height: 1.7; overflow-x: auto; white-space: pre;
+}
+.k { color: var(--a2); } .s { color: var(--a3); } .c { color: var(--muted); }
+.t { color: var(--a1); } .v { color: var(--a4); } .w { color: var(--bf1); }
+
+.check-item { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8rem; color: var(--text); line-height: 1.5; margin-bottom: 5px; }
+.check-box { width: 15px; height: 15px; border: 1px solid var(--border2); border-radius: 3px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; }
+
+.artifact-list { display: flex; flex-direction: column; gap: 7px; }
+.artifact { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; background: var(--s2); border: 1px solid var(--border); border-radius: 5px; font-size: 0.8rem; }
+.artifact-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 1px; }
+.artifact-name { color: var(--text); font-weight: 500; }
+.artifact-desc { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+/* ── COMPARISON TABLE ── */
+.compare-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-bottom: 48px;
+}
+.compare-card { background: var(--s1); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.compare-head { padding: 14px 20px; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+.compare-head.gf { background: rgba(91,156,246,0.1); color: var(--a2); border-bottom: 1px solid rgba(91,156,246,0.2); }
+.compare-head.bf { background: rgba(247,140,80,0.1); color: var(--bf1); border-bottom: 1px solid rgba(247,140,80,0.2); }
+.compare-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 7px; }
+.compare-row { display: flex; gap: 10px; font-size: 0.8rem; }
+.compare-key { color: var(--muted); flex-shrink: 0; width: 140px; font-family: 'Fira Code', monospace; font-size: 0.72rem; }
+.compare-val { color: var(--text); }
+
+/* ── METRICS GRID ── */
+.metrics-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr));
+  gap: 1px; background: var(--border); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; margin-bottom: 48px;
+}
+.metric-card { background: var(--s1); padding: 18px 20px; transition: background 0.2s; }
+.metric-card:hover { background: var(--s2); }
+.metric-layer { font-family: 'Fira Code', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+.metric-name { font-size: 0.86rem; font-weight: 600; color: #fff; margin-bottom: 5px; }
+.metric-threshold { font-family: 'Fira Code', monospace; font-size: 0.77rem; margin-bottom: 4px; }
+.metric-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+.tg { color: var(--a3); } .ty { color: var(--a1); } .tr { color: var(--a5); }
+
+/* ── FILE TREE ── */
+.file-tree { background: var(--s1); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+.ft-header { background: var(--s2); padding: 10px 18px; font-family: 'Fira Code', monospace; font-size: 11px; color: var(--muted); letter-spacing: 1px; border-bottom: 1px solid var(--border); }
+.ft-row { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-bottom: 1px solid var(--border); font-family: 'Fira Code', monospace; font-size: 0.75rem; transition: background 0.15s; }
+.ft-row:last-child { border-bottom: none; }
+.ft-row:hover { background: var(--s2); }
+.ft-indent { color: var(--dim); flex-shrink: 0; }
+.ft-file { color: var(--text); flex: 1; }
+.ft-file.dir { color: var(--a2); font-weight: 600; }
+.ft-file.key { color: var(--a1); }
+.ft-file.new { color: var(--bf1); }
+.ft-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 3px; background: rgba(255,255,255,0.05); color: var(--muted); white-space: nowrap; }
+.ft-tag.new-tag { background: rgba(247,140,80,0.12); color: var(--bf1); }
+.ft-desc { font-size: 0.7rem; color: var(--muted); max-width: 360px; }
+
+/* ── PHASE BADGE ── */
+.phase-badge {
+  display: inline-block; font-family: 'Fira Code', monospace; font-size: 0.65rem;
+  padding: 2px 8px; border-radius: 3px; letter-spacing: 1px; margin-bottom: 10px;
+}
+
+/* ── FOOTER ── */
+footer { padding-top: 28px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+footer p { font-family: 'Fira Code', monospace; font-size: 10px; letter-spacing: 1px; color: var(--dim); }
+
+@keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+.panel-body.active .panel-cell { animation: fadeUp 0.25s ease both; }
+.panel-body.active .panel-cell:nth-child(2) { animation-delay:.04s; }
+.panel-body.active .panel-cell:nth-child(3) { animation-delay:.08s; }
+.panel-body.active .panel-cell:nth-child(4) { animation-delay:.12s; }
+
+@media(max-width:768px) {
+  .panel-body.active { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-badge">skill system · v2.0 · greenfield + brownfield</div>
+    <div class="hdr-top">
+      <div>
+        <h1>Software Architect<br><span>Skill System</span></h1>
+        <p class="hdr-desc">Sistema de agentes especializados para entregar e reorganizar projetos com Clean Architecture, DDD, cobertura de testes e métricas auditáveis. Suporta projetos novos e projetos em andamento.</p>
+      </div>
+      <div class="hdr-counts">
+        <div class="count-chip"><div class="count-num" style="color:var(--a2)">🟢</div><div class="count-label">Greenfield</div></div>
+        <div class="count-chip"><div class="count-num" style="color:var(--bf1)">🔶</div><div class="count-label">Brownfield</div></div>
+        <div class="count-chip"><div class="count-num" style="color:var(--a3)">6+5</div><div class="count-label">Agentes</div></div>
+        <div class="count-chip"><div class="count-num" style="color:var(--a1)">10</div><div class="count-label">Arquivos</div></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MODE SWITCHER -->
+  <div class="mode-switcher">
+    <p class="mode-label">Selecione o modo do projeto</p>
+    <div class="mode-tabs">
+      <button class="mode-tab gf active" onclick="switchMode('gf')">
+        🟢 GREENFIELD
+        <div class="mode-sub">Projeto novo do zero</div>
+      </button>
+      <button class="mode-tab bf" onclick="switchMode('bf')">
+        🔶 BROWNFIELD
+        <div class="mode-sub">Reorganizar projeto existente</div>
+      </button>
+      <button class="mode-tab audit" onclick="switchMode('audit')">
+        📊 AUDITORIA
+        <div class="mode-sub">Apenas revisar código</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════ GREENFIELD MODE ══════════ -->
+  <div class="mode-content active" id="mode-gf">
+
+    <div class="pipeline-wrap">
+      <p class="section-title">Pipeline Greenfield — 5 Fases</p>
+      <div class="pipeline">
+        <div class="pipe-node" style="--node-color:var(--a1)" onclick="showGFPanel(1)">
+          <div class="pipe-num">FASE 01</div>
+          <div class="pipe-icon">🗺️</div>
+          <div class="pipe-name">Architect</div>
+          <div class="pipe-sub">Domain Map · BCs · Context Map · ADR</div>
+          <div class="pipe-gate">⛔ Gate: mapa aprovado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--a2)" onclick="showGFPanel(2)">
+          <div class="pipe-num">FASE 02</div>
+          <div class="pipe-icon">📋</div>
+          <div class="pipe-name">Spec Agent</div>
+          <div class="pipe-sub">Entities · Use Cases · FR/NFR · Ports</div>
+          <div class="pipe-gate">⛔ Gate: spec aprovada</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--a3)" onclick="showGFPanel(3)">
+          <div class="pipe-num">FASE 03</div>
+          <div class="pipe-icon">🧪</div>
+          <div class="pipe-name">Test Agent</div>
+          <div class="pipe-sub">Arch Tests · Unit · Integration · RED</div>
+          <div class="pipe-gate">⛔ Gate: RED confirmado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--a4)" onclick="showGFPanel(4)">
+          <div class="pipe-num">FASE 04</div>
+          <div class="pipe-icon">⚙️</div>
+          <div class="pipe-name">Implementation</div>
+          <div class="pipe-sub">Domain→App→Infra→Presentation→DI</div>
+          <div class="pipe-gate">⛔ Gate: testes GREEN</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--a5)" onclick="showGFPanel(5)">
+          <div class="pipe-num">FASE 05</div>
+          <div class="pipe-icon">📊</div>
+          <div class="pipe-name">Quality Agent</div>
+          <div class="pipe-sub">Coverage · Complexity · Coupling · Report</div>
+          <div class="pipe-gate">⛔ Gate: P0 = zero</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="agent-panels">
+      <p class="section-title">Detalhes por Agente</p>
+      <div class="panel-tabs">
+        <button class="ptab active" onclick="showGFPanel(1)">01 · Architect</button>
+        <button class="ptab" onclick="showGFPanel(2)">02 · Spec</button>
+        <button class="ptab" onclick="showGFPanel(3)">03 · Test</button>
+        <button class="ptab" onclick="showGFPanel(4)">04 · Implementation</button>
+        <button class="ptab" onclick="showGFPanel(5)">05 · Quality</button>
+      </div>
+
+      <div class="panel-body active" id="gf-panel-1">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a1)">Architect Agent — O que faz</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Domain Discovery</strong> — 5 perguntas, 1 por vez. Processo central, atores, invariantes, volatilidade, integrações.</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text"><strong>Classificar Subdomínios</strong> — Core (diferenciador), Supporting (habilita), Generic (commodity).</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text"><strong>Bounded Contexts</strong> — fronteiras com Ubiquitous Language local por contexto.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Context Map</strong> — padrão explícito por relação (ACL, OHS, Partnership, Conformist...).</div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-text"><strong>ADR</strong> — decisão arquitetural com 2+ opções, trade-offs e consequências.</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a1)">Artefatos de Saída</div>
+          <div class="artifact-list">
+            <div class="artifact"><div class="artifact-icon">🗺️</div><div><div class="artifact-name">B1-domain-map.md</div><div class="artifact-desc">Subdomínios com Core justificado</div></div></div>
+            <div class="artifact"><div class="artifact-icon">🔲</div><div><div class="artifact-name">B2-bounded-contexts.md</div><div class="artifact-desc">BCs com Ubiquitous Language</div></div></div>
+            <div class="artifact"><div class="artifact-icon">🔗</div><div><div class="artifact-name">B3-context-map.md</div><div class="artifact-desc">Relações com padrões explícitos</div></div></div>
+            <div class="artifact"><div class="artifact-icon">📜</div><div><div class="artifact-name">B4-ADR-001.md</div><div class="artifact-desc">Decisão arquitetural documentada</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="gf-panel-2">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a2)">Spec Agent — Formatos obrigatórios</div>
+          <div class="code-snippet"><span class="c">// FR — formato SHALL sem ambiguidade</span>
+<span class="t">FR-01:</span> The system <span class="k">SHALL</span> reject orders
+        <span class="k">when</span> customer.status == <span class="s">'INACTIVE'</span>
+
+<span class="c">// Acceptance Criteria BDD</span>
+<span class="k">Given</span> customer with status INACTIVE
+<span class="k">When</span>  PlaceOrder is executed
+<span class="k">Then</span>  InactiveCustomerError is thrown
+  <span class="k">And</span>  no Order is persisted
+
+<span class="c">// NFR mensurável (não "rápido")</span>
+<span class="t">NFR-01:</span> p95 response time <span class="k">&lt;</span> <span class="s">200ms</span>
+<span class="t">NFR-02:</span> Domain coverage <span class="k">≥</span> <span class="s">90%</span></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a2)">Ports — Inversão de dependência</div>
+          <div class="code-snippet"><span class="c">// Input Port — no Use Case Layer</span>
+<span class="k">interface</span> <span class="t">IPlaceOrderUseCase</span> {
+  execute(req: <span class="t">PlaceOrderRequest</span>):
+    <span class="t">Promise</span>&lt;<span class="t">PlaceOrderResponse</span>&gt;
+}
+
+<span class="c">// Repository — interface no Domain Layer</span>
+<span class="k">interface</span> <span class="t">IOrderRepository</span> {
+  findById(id: <span class="t">OrderId</span>):
+    <span class="t">Promise</span>&lt;<span class="t">Order</span> | <span class="k">null</span>&gt;
+  save(order: <span class="t">Order</span>): <span class="t">Promise</span>&lt;<span class="k">void</span>&gt;
+}
+
+<span class="c">// Implementação: Infrastructure Layer</span>
+<span class="k">class</span> <span class="t">SqlOrderRepository</span>
+  <span class="k">implements</span> <span class="t">IOrderRepository</span> { ... }</div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="gf-panel-3">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a3)">Test Agent — Pirâmide</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">🏛️</div><div class="step-text"><strong>Architecture Tests</strong> — validam Dependency Rule. Falham automaticamente se Domain importar Infrastructure.</div></div>
+            <div class="step"><div class="step-num">🧬</div><div class="step-text"><strong>Domain Unit</strong> — Entity, VO, Aggregate. Zero mocks de infra. Apenas objetos puros.</div></div>
+            <div class="step"><div class="step-num">⚡</div><div class="step-text"><strong>Use Case Tests</strong> — mocks das interfaces de repo. Testa orquestração.</div></div>
+            <div class="step"><div class="step-num">🔌</div><div class="step-text"><strong>Integration</strong> — Repository real contra banco de teste (TestContainers).</div></div>
+            <div class="step"><div class="step-num">📃</div><div class="step-text"><strong>Contract Tests</strong> — valida Published Language e OHS APIs.</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a3)">Regra do TDD</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">🔴</div><div class="step-text"><strong>Confirme RED</strong> — execute os testes e confirme que falham ANTES de implementar.</div></div>
+            <div class="step"><div class="step-num">🟢</div><div class="step-text"><strong>Mínimo para GREEN</strong> — escreva apenas o suficiente para passar o teste.</div></div>
+            <div class="step"><div class="step-num">🔵</div><div class="step-text"><strong>Refatore</strong> — com GREEN, melhore sem mudar comportamento.</div></div>
+            <div class="step"><div class="step-num">🚫</div><div class="step-text">Jamais avance para implementação com testes não escritos.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="gf-panel-4">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a4)">Implementation Agent — Ordem de camadas</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Domain Layer</strong> — Value Objects → Entities → Aggregates → Domain Events.</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text"><strong>Application Layer</strong> — Use Cases via interfaces. Testes de use case ficam GREEN.</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text"><strong>Infrastructure Layer</strong> — Repository impl, Gateways, Mappers.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Presentation Layer</strong> — Controllers thin, Presenters, ViewModels.</div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-text"><strong>DI Wiring</strong> — único lugar onde as camadas se encontram.</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a4)">Entity — Template canônico</div>
+          <div class="code-snippet"><span class="k">export class</span> <span class="t">Order</span> {
+  <span class="k">private readonly</span> <span class="v">_id</span>: <span class="t">OrderId</span>
+  <span class="k">private</span> <span class="v">_events</span>: <span class="t">DomainEvent</span>[] = []
+
+  <span class="k">static</span> create(props): <span class="t">Order</span> {
+    Order.validate(props)
+    <span class="k">const</span> o = <span class="k">new</span> <span class="t">Order</span>(...)
+    o.addEvent(<span class="k">new</span> <span class="t">OrderCreated</span>(...))
+    <span class="k">return</span> o
+  }
+
+  ship(): <span class="k">void</span> {        <span class="c">// comportamento, não setter</span>
+    <span class="k">if</span> (this._status !== <span class="s">'PAID'</span>)
+      <span class="k">throw new</span> <span class="t">OrderNotPaidError</span>()
+    this._status = <span class="s">'SHIPPED'</span>
+    this.addEvent(<span class="k">new</span> <span class="t">OrderShipped</span>(...))
+  }
+
+  <span class="k">get</span> id() { <span class="k">return this</span>._id } <span class="c">// sem setters</span>
+}</div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="gf-panel-5">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a5)">Quality Agent — Dimensões</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">📈</div><div class="step-text"><strong>Coverage</strong> por camada — Domain ≥90%, App ≥80%, Total ≥75%.</div></div>
+            <div class="step"><div class="step-num">🔀</div><div class="step-text"><strong>Complexity</strong> — Cyclomatic ≤10, Cognitive ≤15. Identifica candidatos.</div></div>
+            <div class="step"><div class="step-num">🔗</div><div class="step-text"><strong>Coupling</strong> — I = Ce/(Ca+Ce), zero ciclos, SDP validado.</div></div>
+            <div class="step"><div class="step-num">🏛️</div><div class="step-text"><strong>Arch Audit</strong> — Dependency Rule violations, DDD violations, naming.</div></div>
+            <div class="step"><div class="step-num">📋</div><div class="step-text"><strong>Quality Report</strong> — P0/P1/P2 action items, CI/CD config inclusa.</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--a5)">CI/CD Qualidade</div>
+          <div class="code-snippet"><span class="c"># quality.yml</span>
+<span class="k">quality:</span>
+  <span class="k">steps:</span>
+    - <span class="k">name:</span> Coverage
+      <span class="k">run:</span> |
+        npm test -- --coverage
+        npx nyc check-coverage \
+          --lines <span class="s">75</span> --branches <span class="s">70</span>
+
+    - <span class="k">name:</span> Arch Rules
+      <span class="k">run:</span> npx depcruise \
+        --config .deprc.json src/
+
+    - <span class="k">name:</span> Complexity
+      <span class="k">run:</span> npx eslint src \
+        --rule <span class="s">'{"complexity":["error",10]}'</span>
+
+    - <span class="k">name:</span> Duplication
+      <span class="k">run:</span> npx jscpd src/ --threshold <span class="s">5</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ BROWNFIELD MODE ══════════ -->
+  <div class="mode-content" id="mode-bf">
+
+    <div class="pipeline-wrap">
+      <p class="section-title">Pipeline Brownfield — 6 Etapas Incrementais</p>
+      <div class="pipeline">
+        <div class="pipe-node" style="--node-color:var(--bf1)" onclick="showBFPanel(1)">
+          <div class="pipe-num">ETAPA B1</div>
+          <div class="pipe-icon">🔍</div>
+          <div class="pipe-name">Reverse Engineer</div>
+          <div class="pipe-sub">Lê o código · Extrai modelo implícito</div>
+          <div class="pipe-gate">⛔ Gate: modelo aprovado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--bf2)" onclick="showBFPanel(2)">
+          <div class="pipe-num">ETAPA B2</div>
+          <div class="pipe-icon">🩺</div>
+          <div class="pipe-name">Diagnóstico</div>
+          <div class="pipe-sub">God Classes · Ciclos · Cobertura · Dívida</div>
+          <div class="pipe-gate">⛔ Gate: scorecard aprovado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--bf3)" onclick="showBFPanel(3)">
+          <div class="pipe-num">ETAPA B3</div>
+          <div class="pipe-icon">🎯</div>
+          <div class="pipe-name">Target Arch</div>
+          <div class="pipe-sub">Onde chegar · Invariantes · ACL</div>
+          <div class="pipe-gate">⛔ Gate: target aprovado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--bf4)" onclick="showBFPanel(4)">
+          <div class="pipe-num">ETAPA B4</div>
+          <div class="pipe-icon">🗓️</div>
+          <div class="pipe-name">Roadmap</div>
+          <div class="pipe-sub">Fase 0 (safety net) · Fases priorizadas</div>
+          <div class="pipe-gate">⛔ Gate: roadmap aprovado</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--bf5)" onclick="showBFPanel(5)">
+          <div class="pipe-num">ETAPA B5</div>
+          <div class="pipe-icon">🪴</div>
+          <div class="pipe-name">Execute (Fase por Fase)</div>
+          <div class="pipe-sub">Strangler Fig · Characterization · GREEN</div>
+          <div class="pipe-gate">⛔ Gate: fase validada</div>
+        </div>
+        <div class="pipe-node" style="--node-color:var(--bf6)" onclick="showBFPanel(6)">
+          <div class="pipe-num">ETAPA B6</div>
+          <div class="pipe-icon">📈</div>
+          <div class="pipe-name">Validate & Iterate</div>
+          <div class="pipe-sub">Delta Report · Próxima fase</div>
+          <div class="pipe-gate">↺ Repete B5→B6</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="agent-panels">
+      <p class="section-title">Detalhes por Etapa</p>
+      <div class="panel-tabs">
+        <button class="ptab active" onclick="showBFPanel(1)">B1 · Reverse</button>
+        <button class="ptab" onclick="showBFPanel(2)">B2 · Diagnóstico</button>
+        <button class="ptab" onclick="showBFPanel(3)">B3 · Target</button>
+        <button class="ptab" onclick="showBFPanel(4)">B4 · Roadmap</button>
+        <button class="ptab" onclick="showBFPanel(5)">B5 · Execute</button>
+        <button class="ptab" onclick="showBFPanel(6)">B6 · Validate</button>
+      </div>
+
+      <div class="panel-body active" id="bf-panel-1">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf1)">O que ler primeiro no código existente</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">1</div><div class="step-text"><strong>package.json / deps</strong> — stack, dependências, bibliotecas usadas</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text"><strong>tree src/ -L 3</strong> — estrutura de diretórios atual</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text"><strong>git log --stat</strong> — arquivos mais modificados = pontos quentes</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Testes existentes</strong> — documentam comportamento real</div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-text"><strong>Maiores arquivos</strong> — God Classes candidatas (wc -l)</div></div>
+            <div class="step"><div class="step-num">6</div><div class="step-text"><strong>Mais importados</strong> — acoplamento central (madge)</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf1)">Perguntas ao usuário (1 por vez)</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">RQ1</div><div class="step-text">Qual é o fluxo principal do ponto de vista do usuário (não do código)?</div></div>
+            <div class="step"><div class="step-num">RQ2</div><div class="step-text">Quais são as 3 regras de negócio mais críticas que nunca podem falhar?</div></div>
+            <div class="step"><div class="step-num">RQ3</div><div class="step-text">O que tem dado mais trabalho para mudar no último ano?</div></div>
+            <div class="step"><div class="step-num">RQ4</div><div class="step-text">Existe alguma parte que NINGUÉM quer mexer? (zona de medo)</div></div>
+            <div class="step"><div class="step-num">RQ5</div><div class="step-text">Quais integrações externas existem? (banco, APIs, filas, email...)</div></div>
+          </div>
+        </div>
+        <div class="panel-cell full">
+          <div class="cell-label" style="color:var(--bf1)">Saída: Modelo Implícito Descoberto</div>
+          <div class="code-snippet"><span class="c"># B1-implicit-model.md</span>
+
+<span class="c">## Entidades identificadas vs. nome real no domínio</span>
+| Nome no código    | Nome real no domínio | God Class? | Responsabilidades misturadas       |
+|-------------------|----------------------|------------|-------------------------------------|
+| <span class="w">UserService</span>      | CustomerAccount      | Sim (450L)  | auth + perfil + pedidos + email    |
+| <span class="w">OrderHelper</span>      | OrderProcessing      | Sim (280L)  | criação + pagamento + notificação  |
+
+<span class="c">## Regras de negócio enterradas no código</span>
+- <span class="s">UserService.ts:145</span> → "cliente inativo não pode fazer pedido" (deveria estar na Entity)
+- <span class="s">OrderHelper.ts:89</span>  → "pedido > R$500 requer aprovação manual" (deveria estar no Aggregate)
+
+<span class="c">## Terminologia inconsistente</span>
+| Termo A | Termo B  | Mesmo conceito? | Onde cada um aparece          |
+|---------|----------|----------------|-------------------------------|
+| User    | Customer | Sim            | auth/ usa User, orders/ usa Customer |</div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="bf-panel-2">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf2)">Scan Automatizado</div>
+          <div class="code-snippet"><span class="c"># God Classes</span>
+find src/ -name <span class="s">"*.ts"</span> -exec wc -l {} + \
+  | sort -rn | head -20
+
+<span class="c"># Complexidade</span>
+npx eslint src --rule \
+  <span class="s">'{"complexity":["warn",5]}'</span> --format json
+
+<span class="c"># Ciclos e grafo</span>
+npx madge src/ --circular
+npx madge src/ --image deps.svg
+
+<span class="c"># Cobertura atual</span>
+npm test -- --coverage 2>/dev/null \
+  || echo <span class="s">"⚠️  SEM TESTES"</span>
+
+<span class="c"># Infraestrutura no domínio (violações)</span>
+grep -rn <span class="s">"import.*prisma\|import.*axios"</span> \
+  src/ --include=<span class="s">"*.ts"</span> \
+  | grep -v <span class="s">"infrastructure\|adapters"</span></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf2)">Scorecard de Dívida Técnica</div>
+          <div class="code-snippet"><span class="c"># B2-tech-debt-scorecard.md</span>
+
+| Dimensão                   | Atual | Target | Gap   | P    |
+|----------------------------|-------|--------|-------|------|
+| Cobertura testes           | <span class="tr">12%</span>   | ≥75%   | <span class="tr">-63%</span>  | Alta |
+| Arquivos > 300 linhas      | <span class="tr">8</span>     | 0      | <span class="tr">-8</span>    | Alta |
+| Cyclomatic CC > 10         | <span class="tr">23</span>    | 0      | <span class="tr">-23</span>   | Alta |
+| Ciclos no grafo            | <span class="tr">4</span>     | 0      | <span class="tr">-4</span>    | <span class="tr">Crítico</span>|
+| Arch violations            | <span class="tr">18</span>    | 0      | <span class="tr">-18</span>   | <span class="tr">Crítico</span>|
+| Duplicação                 | <span class="ty">7%</span>    | ≤5%    | <span class="ty">-2%</span>   | Média|
+
+<span class="c">## Zonas de Medo (alto acoplamento + sem testes)</span>
+| Arquivo         | Fan-in | Cobertura | Risco   |
+|-----------------|--------|-----------|---------|
+| OrderHelper.ts  | 12     | <span class="tr">0%</span>       | <span class="tr">Crítico</span> |</div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="bf-panel-3">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf3)">Arquitetura Alvo</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Baseada no real</strong> — Bounded Contexts derivados do modelo implícito descoberto em B1, não de ideal abstrato.</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text"><strong>O que NÃO muda</strong> — interfaces públicas, contratos de API, schemas de banco são invariantes da migração.</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text"><strong>ACL para o legado</strong> — Anti-Corruption Layer isola o novo código do modelo legado durante coexistência.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Ubiquitous Language</strong> — decide a terminologia unificada (User ou Customer?) antes de mover qualquer código.</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf3)">Anti-Corruption Layer para legado</div>
+          <div class="code-snippet"><span class="c">// LegacyOrderAdapter.ts — ACL temporária</span>
+<span class="k">export class</span> <span class="t">LegacyOrderAdapter</span>
+  <span class="k">implements</span> <span class="t">IOrderRepository</span> {
+
+  <span class="k">async</span> findById(id: <span class="t">OrderId</span>) {
+    <span class="c">// Legado usa purchase_table e user_id</span>
+    <span class="k">const</span> row = <span class="k">await</span> this.db.query(
+      <span class="s">`SELECT * FROM purchase_table
+       WHERE purchase_id = ?`</span>, [id.value])
+
+    <span class="c">// Traduz legado → modelo limpo</span>
+    <span class="k">return</span> <span class="t">Order</span>.reconstitute({
+      id: <span class="t">OrderId</span>.create(row.purchase_id),
+      status: this.mapStatus(row.state), <span class="c">// 'P','A','C'</span>
+      total: <span class="t">Money</span>.create(row.total_value)
+    })
+  }
+}</div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="bf-panel-4">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf4)">Estrutura do Migration Roadmap</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">F0</div><div class="step-text"><strong>FASE 0 — Safety Net</strong> (sempre primeiro). Characterization tests nas zonas de medo. CI que falha se cobertura diminuir. Gate: ≥60% nas áreas que serão migradas.</div></div>
+            <div class="step"><div class="step-num">F1</div><div class="step-text"><strong>FASE 1 — Extrair Domain Logic</strong>. Mover regras de negócio enterradas para Entities e Aggregates. Gate: regras de negócio em domain/ sem framework imports.</div></div>
+            <div class="step"><div class="step-num">F2</div><div class="step-text"><strong>FASE 2 — Quebrar God Classes</strong>. Decompor usando Facade temporária. Gate: fan-out da God Class = 0.</div></div>
+            <div class="step"><div class="step-num">F3</div><div class="step-text"><strong>FASE 3 — Eliminar Ciclos</strong>. Aplicar DIP para quebrar cada ciclo. Gate: madge --circular retorna lista vazia.</div></div>
+            <div class="step"><div class="step-num">F4</div><div class="step-text"><strong>FASE 4 — Camadas Limpas</strong>. Estrutura Domain/App/Infra. Architecture tests passando. Gate: zero imports de infra em domain/.</div></div>
+            <div class="step"><div class="step-num">F5</div><div class="step-text"><strong>FASE 5 — Qualidade</strong>. Atingir thresholds. Usar Quality Agent (fase 5 do pipeline greenfield).</div></div>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf4)">Regras do Roadmap</div>
+          <div class="check-item"><div class="check-box">1</div>Fase 0 (safety net) <strong>sempre existe</strong> — sem ela, não refatore nada</div>
+          <div class="check-item" style="margin-top:6px"><div class="check-box">2</div>Uma fase por sprint — nunca duas em paralelo</div>
+          <div class="check-item" style="margin-top:6px"><div class="check-box">3</div>Gate binário por fase — condição mensurável</div>
+          <div class="check-item" style="margin-top:6px"><div class="check-box">4</div>Nenhuma fase quebra produção — se quebrar, reverte</div>
+          <div class="check-item" style="margin-top:6px"><div class="check-box">5</div>Tarefas ≤ 1 dia — se maior, decompor</div>
+          <div class="check-item" style="margin-top:6px"><div class="check-box">6</div>Cada fase entrega valor independentemente</div>
+          <div style="margin-top:14px; padding:10px 12px; background:rgba(247,140,80,0.08); border:1px solid rgba(247,140,80,0.2); border-radius:5px; font-size:0.78rem; color:var(--bf1);">
+            ⚠️ Nunca reescreva o que pode reorganizar.<br>Nunca reorganize tudo de uma vez.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="bf-panel-5">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf5)">Characterization Tests (Safety Net)</div>
+          <div class="code-snippet"><span class="c">// NÃO questione se está certo — documente o que FAZ hoje</span>
+<span class="k">describe</span>(<span class="s">'UserService [characterization]'</span>, () => {
+
+  test(<span class="s">'snapshot do comportamento atual'</span>, async () => {
+    <span class="k">const</span> result = <span class="k">await</span> service.createOrder(<span class="s">'1'</span>, items)
+    expect(result).toMatchSnapshot() <span class="c">// captura output atual</span>
+  })
+
+  test(<span class="s">'cliente inativo — comportamento atual'</span>, async () => {
+    <span class="c">// Se lança exceção hoje: documenta isso</span>
+    <span class="k">await</span> expect(
+      service.createOrder(<span class="s">'inativo'</span>, items)
+    ).rejects.toThrow()
+  })
+
+})
+<span class="c">// Se um characterization test falhar após sua mudança:
+// PARE → intencional (correção) ou acidental (regressão)?</span></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf5)">Parallel Run (alto risco)</div>
+          <div class="code-snippet"><span class="k">async</span> placeOrder(req): <span class="t">Promise</span>&lt;<span class="t">Result</span>&gt; {
+  <span class="c">// Sempre executa o legado (resultado canônico)</span>
+  <span class="k">const</span> legacy = <span class="k">await</span> this.legacyService.create(req)
+
+  <span class="c">// Novo em shadow mode — não afeta o usuário</span>
+  this.runShadow(req, legacy).catch(() => {})
+
+  <span class="k">return</span> legacy <span class="c">// sempre retorna o legado por ora</span>
+}
+
+<span class="k">private async</span> runShadow(req, expected) {
+  <span class="k">const</span> newResult = <span class="k">await</span> this.newUseCase.execute(req)
+
+  <span class="k">if</span> (!deepEqual(expected, newResult)) {
+    logger.warn(<span class="s">'SHADOW_DIVERGENCE'</span>, { expected, newResult })
+    metrics.inc(<span class="s">'shadow.divergence'</span>)
+  } <span class="k">else</span> {
+    metrics.inc(<span class="s">'shadow.match'</span>)
+  }
+}
+<span class="c">// Promover quando: divergence=0 por N dias</span></div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf5)">Facade Temporária (God Class)</div>
+          <div class="code-snippet"><span class="c">/**
+ * @deprecated — Facade temporária
+ * Use CustomerAuthService ou CustomerProfileService
+ * Remover quando consumidores migrarem (Sprint 9)
+ */</span>
+<span class="k">export class</span> <span class="w">UserService</span> {
+  constructor(
+    <span class="k">private</span> auth: <span class="t">CustomerAuthService</span>,
+    <span class="k">private</span> profile: <span class="t">CustomerProfileService</span>
+  ) {}
+
+  <span class="c">// Apenas delegação — zero lógica aqui</span>
+  login(email, pass) {
+    <span class="k">return</span> this.auth.authenticate(email, pass)
+  }
+  getProfile(id) {
+    <span class="k">return</span> this.profile.get(<span class="t">CustomerId</span>.create(id))
+  }
+}</div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf5)">Sequência segura de refatoração</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Escrever characterization test</strong> cobrindo o comportamento atual</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-text"><strong>Confirmar verde</strong> — o teste passa hoje</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-text"><strong>Fazer a mudança</strong> — refatoração, extração, mover</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Confirmar verde</strong> — characterization test ainda passa</div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-text">Se falhar: <strong>REVERTER</strong> e entender o impacto</div></div>
+            <div class="step"><div class="step-num">6</div><div class="step-text"><strong>Adicionar testes unitários</strong> para o novo design</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body" id="bf-panel-6">
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf6)">Delta Report — Antes vs. Depois</div>
+          <div class="code-snippet"><span class="c"># B6-delta-report-fase-1.md</span>
+
+| Métrica                 | Antes  | Depois | Δ      | Status |
+|-------------------------|--------|--------|--------|--------|
+| Cobertura total         | <span class="tr">12%</span>   | <span class="ty">58%</span>    | <span class="tg">+46%</span>   | <span class="tg">✅</span>     |
+| Arquivos > 300 linhas   | <span class="tr">8</span>      | <span class="ty">5</span>      | <span class="tg">-3</span>     | <span class="tg">✅</span>     |
+| Cyclomatic CC > 10      | <span class="tr">23</span>     | <span class="ty">14</span>     | <span class="tg">-9</span>     | <span class="tg">✅</span>     |
+| Ciclos no grafo         | <span class="tr">4</span>      | <span class="ty">2</span>      | <span class="ty">-2</span>     | <span class="ty">⚠️</span>     |
+| Arch violations         | <span class="tr">18</span>     | <span class="tr">18</span>     | <span class="tr">0</span>      | <span class="tr">⚠️</span>     |
+| Shadow divergences      | N/A    | <span class="tg">0/1.240</span>| —      | <span class="tg">✅</span>     |
+
+<span class="c">## Comportamentos preservados</span>
+Characterization tests: 47/47 passando ✅
+
+<span class="c">## Próxima fase recomendada</span>
+Fase 3 — Eliminar Ciclos (2 restantes: A→B→A, C→D→C)</div>
+        </div>
+        <div class="panel-cell">
+          <div class="cell-label" style="color:var(--bf6)">Reorganizar vs. Reescrever</div>
+          <div class="step-list">
+            <div class="step"><div class="step-num">✅</div><div class="step-text"><strong>Reorganizar</strong> — sistema em produção com usuários reais. Sempre Strangler Fig.</div></div>
+            <div class="step"><div class="step-num">✅</div><div class="step-text"><strong>Reorganizar</strong> — regras de negócio conhecidas mesmo que mal estruturadas.</div></div>
+            <div class="step"><div class="step-num">✅</div><div class="step-text"><strong>Reorganizar</strong> — equipe conhece o domínio — risco de perder conhecimento na reescrita.</div></div>
+            <div class="step"><div class="step-num">⚠️</div><div class="step-text"><strong>Avaliar reescrita</strong> — sistema sem usuários reais ou protótipo sem valor de produção.</div></div>
+            <div class="step"><div class="step-num">⚠️</div><div class="step-text"><strong>Avaliar reescrita</strong> — dívida técnica > 70% do código E regras não documentadas.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <div class="compare-head gf">🟢 Greenfield</div>
+        <div class="compare-body">
+          <div class="compare-row"><span class="compare-key">Ponto de partida</span><span class="compare-val">Página em branco</span></div>
+          <div class="compare-row"><span class="compare-key">Primeiro passo</span><span class="compare-val">Entender o domínio</span></div>
+          <div class="compare-row"><span class="compare-key">Testes</span><span class="compare-val">TDD — escritos antes do código</span></div>
+          <div class="compare-row"><span class="compare-key">Estratégia</span><span class="compare-val">Build de dentro para fora</span></div>
+          <div class="compare-row"><span class="compare-key">Risco central</span><span class="compare-val">Spec incompleta / spec drift</span></div>
+          <div class="compare-row"><span class="compare-key">Artefato central</span><span class="compare-val">spec.md</span></div>
+          <div class="compare-row"><span class="compare-key">Parar produção?</span><span class="compare-val">N/A</span></div>
+        </div>
+      </div>
+      <div class="compare-card">
+        <div class="compare-head bf">🔶 Brownfield</div>
+        <div class="compare-body">
+          <div class="compare-row"><span class="compare-key">Ponto de partida</span><span class="compare-val">Código existente (qualquer estado)</span></div>
+          <div class="compare-row"><span class="compare-key">Primeiro passo</span><span class="compare-val">Entender o código atual (B1)</span></div>
+          <div class="compare-row"><span class="compare-key">Testes</span><span class="compare-val">Characterization tests primeiro</span></div>
+          <div class="compare-row"><span class="compare-key">Estratégia</span><span class="compare-val">Strangler Fig incremental</span></div>
+          <div class="compare-row"><span class="compare-key">Risco central</span><span class="compare-val">Alterar comportamento acidentalmente</span></div>
+          <div class="compare-row"><span class="compare-key">Artefato central</span><span class="compare-val">migration-roadmap.md</span></div>
+          <div class="compare-row"><span class="compare-key">Parar produção?</span><span class="compare-val">Nunca — cada fase é deployável</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ AUDIT MODE ══════════ -->
+  <div class="mode-content" id="mode-audit">
+    <p style="color:var(--muted);margin-bottom:24px;font-size:0.9rem;">Modo auditoria: pula para o Quality Agent diretamente. Útil para revisar código existente sem iniciar uma reorganização completa.</p>
+
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-layer">Coverage · Domain</div><div class="metric-name">Statements</div><div class="metric-threshold"><span class="tg">≥ 90%</span></div><div class="metric-desc">Entities, VOs, Aggregates</div></div>
+      <div class="metric-card"><div class="metric-layer">Coverage · App</div><div class="metric-name">Statements</div><div class="metric-threshold"><span class="tg">≥ 80%</span></div><div class="metric-desc">Use Cases — todos os fluxos</div></div>
+      <div class="metric-card"><div class="metric-layer">Complexity</div><div class="metric-name">Cyclomatic CC</div><div class="metric-threshold"><span class="tg">≤ 5</span> <span class="ty">6-10</span> <span class="tr">&gt;10 ❌</span></div><div class="metric-desc">Por função/método</div></div>
+      <div class="metric-card"><div class="metric-layer">Coupling</div><div class="metric-name">Ciclos no grafo</div><div class="metric-threshold"><span class="tg">0</span> <span class="tr">qualquer &gt;0 = crítico</span></div><div class="metric-desc">Viola ADP — impede deploy independente</div></div>
+      <div class="metric-card"><div class="metric-layer">Architecture</div><div class="metric-name">Dep. Rule Violations</div><div class="metric-threshold"><span class="tg">0</span> <span class="tr">qualquer &gt;0 = P0</span></div><div class="metric-desc">Domain importando Infrastructure</div></div>
+      <div class="metric-card"><div class="metric-layer">Duplication</div><div class="metric-name">Token duplication</div><div class="metric-threshold"><span class="tg">≤ 3%</span> <span class="ty">3-5%</span> <span class="tr">&gt;5% ❌</span></div><div class="metric-desc">Min 50 tokens para detectar</div></div>
+    </div>
+
+    <div style="background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:20px 24px;">
+      <p class="section-title" style="margin-bottom:16px;">Resultado da Auditoria → próximo passo</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div style="padding:14px;background:rgba(80,208,158,0.08);border:1px solid rgba(80,208,158,0.2);border-radius:6px;font-size:0.82rem;">
+          <div style="color:var(--a3);font-weight:700;margin-bottom:6px;">Score ≥ 7/10</div>
+          Projeto saudável. Apenas manutenção incremental e Quality Agent nas próximas releases.
+        </div>
+        <div style="padding:14px;background:rgba(232,184,75,0.08);border:1px solid rgba(232,184,75,0.2);border-radius:6px;font-size:0.82rem;">
+          <div style="color:var(--a1);font-weight:700;margin-bottom:6px;">Score 4-7/10</div>
+          Dívida gerenciável. Iniciar Brownfield a partir da <strong>Fase 0</strong> (safety net) e atacar P0/P1 do Quality Report.
+        </div>
+        <div style="padding:14px;background:rgba(247,107,107,0.08);border:1px solid rgba(247,107,107,0.2);border-radius:6px;font-size:0.82rem;">
+          <div style="color:var(--a5);font-weight:700;margin-bottom:6px;">Score &lt; 4/10</div>
+          Dívida crítica. Iniciar Brownfield completo do <strong>B1</strong> ao <strong>B6</strong>. Priorizar eliminação de ciclos e arch violations P0.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILES -->
+  <div style="margin-top:56px;margin-bottom:56px;">
+    <p class="section-title">Arquivos do Skill System — v2.0</p>
+    <div class="file-tree">
+      <div class="ft-header">software-architect/ — 10 arquivos</div>
+      <div class="ft-row"><div class="ft-indent">▾</div><div class="ft-file key">SKILL.md</div><div class="ft-tag">orquestrador</div><div class="ft-desc">Roteamento GF/BF/Audit · Pipelines · Referências</div></div>
+      <div class="ft-row"><div class="ft-indent">▾</div><div class="ft-file dir">agents/</div><div class="ft-tag">6 arquivos</div><div class="ft-desc"></div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file key">architect.md</div><div class="ft-tag">GF fase 1</div><div class="ft-desc">Domain Discovery · BCs · ADR</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file key">spec-agent.md</div><div class="ft-tag">GF fase 2</div><div class="ft-desc">Entities · Use Cases · FR/NFR · Ports</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file key">test-agent.md</div><div class="ft-tag">GF fase 3</div><div class="ft-desc">Pirâmide · Arch Tests · RED phase</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file key">implementation-agent.md</div><div class="ft-tag">GF fase 4</div><div class="ft-desc">Domain→App→Infra→Presentation</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file key">quality-agent.md</div><div class="ft-tag">GF+BF fase 5</div><div class="ft-desc">Coverage · Complexity · Coupling · Report</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;└</div><div class="ft-file new">brownfield-agent.md</div><div class="ft-tag new-tag">🆕 BF B1→B6</div><div class="ft-desc">Reverse Eng · Diagnóstico · Roadmap · Strangler Fig</div></div>
+      <div class="ft-row"><div class="ft-indent">▾</div><div class="ft-file dir">references/</div><div class="ft-tag">4 arquivos</div><div class="ft-desc"></div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file">quality-metrics.md</div><div class="ft-tag">métricas</div><div class="ft-desc">Thresholds · Fórmulas I/A/D · Ferramentas</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file">test-patterns.md</div><div class="ft-tag">testes</div><div class="ft-desc">AAA · BDD · Object Mother · anti-padrões</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;├</div><div class="ft-file">clean-arch-principles.md</div><div class="ft-tag">arquitetura</div><div class="ft-desc">Dependency Rule · camadas · screaming arch</div></div>
+      <div class="ft-row"><div class="ft-indent">&nbsp;&nbsp;└</div><div class="ft-file new">migration-patterns.md</div><div class="ft-tag new-tag">🆕 migração</div><div class="ft-desc">Strangler Fig · Parallel Run · Characterization · Facade · ACL</div></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Clean Architecture (Robert C. Martin) · DDD (Eric Evans, Vaughn Vernon) · TDD (Kent Beck) · Strangler Fig (Martin Fowler)</p>
+    <p>6 agentes · 10 arquivos · Greenfield + Brownfield + Auditoria</p>
+  </footer>
+
+</div>
+
+<script>
+function switchMode(m) {
+  document.querySelectorAll('.mode-content').forEach(c => c.classList.remove('active'))
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'))
+  document.getElementById('mode-' + m).classList.add('active')
+  document.querySelector('.mode-tab.' + m).classList.add('active')
+}
+function showGFPanel(n) {
+  document.querySelectorAll('[id^="gf-panel-"]').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('#mode-gf .ptab').forEach(t => t.classList.remove('active'))
+  document.getElementById('gf-panel-' + n).classList.add('active')
+  document.querySelectorAll('#mode-gf .ptab')[n-1].classList.add('active')
+}
+function showBFPanel(n) {
+  document.querySelectorAll('[id^="bf-panel-"]').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('#mode-bf .ptab').forEach(t => t.classList.remove('active'))
+  document.getElementById('bf-panel-' + n).classList.add('active')
+  document.querySelectorAll('#mode-bf .ptab')[n-1].classList.add('active')
+}
+</script>
+</body>
+</html>
